@@ -1,0 +1,181 @@
+@database usb-rndis.hu.guide
+@$VER: usb-rndis.hu.guide 1.1 (15.12.2026)
+@wordwrap
+@node main "rndis.class MorphOS-hez"
+@{b}rndis.class MorphOS-hez@{ub}
+
+Poseidon USB class (driver), amellyel a MorphOS használni tudja az @{b}Android telefonok USB-internetmegosztását@{ub} (RNDIS). A hálózati rendszer felé @{b}usbrndis.device@{ub} néven, SANA-II eszközként jelenik meg.
+
+Fejlesztési és tesztkörnyezet: Samsung Galaxy A56 (USB ID 04e8:6863, RNDIS vezérlõ interfész E0/01/03), MorphOS 3.22, PowerPC (Power Mac G5, Mac mini G4).
+
+Az AROS rndis.class portja (ami az OpenBSD urndis driveren alapul), MorphOS-specifikus illesztéssel és több protokolljavítással.
+
+@{b}Tartalom@{ub}
+
+  @{" Állapot " link allapot}
+  @{" Követelmények " link kovetelmenyek}
+  @{" Telepítés " link telepites}
+  @{" Hibaelhárítás " link hibaelharitas}
+  @{" Eltávolítás " link eltavolitas}
+  @{" RNDISClass " link rndisclass}
+  @{" Támogatott eszközök " link tamogatott_eszkozok}
+  @{" Fordítás " link forditas}
+  @{" Változások az AROS driverhez képest " link valtozasok_az_aros_driverhez_kepest}
+  @{" Dokumentáció " link dokumentacio}
+  @{" Szerzõ és licenc " link szerzo_es_licenc}
+@endnode
+
+@node allapot "Állapot"
+@{b}Állapot@{ub}
+
+1.1-es verzió. Power Mac G5-ön (MorphOS 3.22) Samsung Galaxy A56-tal tesztelve: a DHCP mûködik, kb. 6,8 MB/s letöltés és 3,8 MB/s feltöltés.
+@endnode
+
+@node kovetelmenyek "Követelmények"
+@{b}Követelmények@{ub}
+
+* MorphOS 3.x Poseidon USB rendszerrel (tesztelve: MorphOS 3.22, poseidon.library 4.6)
+* Android telefon, amely RNDIS-t használ az USB-megosztáshoz (a legtöbb Samsung ilyen)
+* Adatátvitelre alkalmas USB kábel (nem csak töltõ kábel)
+@endnode
+
+@node telepites "Telepítés"
+@{b}Telepítés@{ub}
+
+Futtasd az Install szkriptet a MorphOS Installerrel (Shellbõl: Installer Install). Az rndis.class a SYS:Classes/USB/ mappába, az RNDISClass a SYS:C/ mappába kerül, a telepítõ pedig regisztrálja a class-t a Poseidonban (a Poseidon magától csak a MOSSYS:Classes/USB mappában keres), és elmenti az USB beállításokat. Expert módban minden lépés kihagyható vagy módosítható (mappák, regisztrálás).
+
+Telepítés elõtt zárd be a @{i}Beállítások > USB@{ui} ablakot, ha nyitva van.
+
+Kézi telepítés: másold át a két fájlt, majd futtasd az RNDISClass ADD parancsot (vagy vedd fel a class-t a @{i}Beállítások > USB > Classes@{ui} alatt, és mentsd).
+
+@{b}Hálózati interfész (egyszer, kézzel)@{ub}
+
+Az @{b}usbrndis.device@{ub} virtuális SANA-II eszköz: az rndis.class hozza létre, és csak akkor létezik, amikor a telefon csatlakozik. @{b}Nincs@{ub} benne a SYS:Devs/Networks mappában, és a @{i}Beállítások > Hálózat@{ui} eszközlistájában sem, ezért a nevét be kell írni:
+
+1. Csatlakoztasd a telefont USB kábellel, és kapcsold be rajta: @{i}Beállítások > Kapcsolatok > Mobil hotspot és internetmegosztás > USB-internetmegosztás@{ui}. A Trident naplójában ennek kell megjelennie: '...' linked to usbrndis.device unit 0, MAC ....
+2. Nyisd meg a @{i}Beállítások > Hálózat@{ui} ablakot, a @{b}Network Interfaces@{ub} lapon kattints alul az @{b}Add Device...@{ub} gombra.
+3. Az @{b}Add a 3rd Party Device@{ub} ablakban a @{b}Device@{ub} mezõbe írd be: @{b}usbrndis.device@{ub} (a fájlválasztó gombot ne használd, ez nem fájl). A @{b}Unit@{ub} maradjon 0, majd @{b}Add@{ub}.
+4. Megjelenik egy új @{b}usbrndis.device:0@{ub} csoport egy interfésszel (ethN): pipáld be, és válaszd a @{b}Dynamic IP Address (DHCP)@{ub} lehetõséget.
+5. A másik Ethernet interfészrõl (például eth0) vedd ki a pipát: egyszerre csak egy lehet bepipálva. A loopback maradjon bepipálva.
+6. Nyomd meg a @{b}Save@{ub} gombot (ne csak a @{i}Use@{ui}-t).
+
+Ezután a kapcsolat magától visszajön, valahányszor a telefon csatlakozik, és be van kapcsolva rajta a megosztás.
+
+(Kipróbáltuk az ENVARC:Sys/interface.prefs programból való írását: a fájl jó lett, de a MorphOS még újraindítás után sem használta, amíg a beállítást egyszer el nem mentettük a @{i}Beállítások > Hálózat@{ui} ablakban. Ezért ez a lépés kézi marad.)
+@endnode
+
+@node hibaelharitas "Hibaelhárítás"
+@{b}Hibaelhárítás@{ub}
+
+* @{b}A telefon nem kötõdik be.@{ub} Nyisd meg a @{i}Beállítások > USB@{ui} ablakot, és nézd meg az üzenetnaplót. Bedugáskor a telefon elõször fájlátviteli (MTP) módban jelenik meg, és más class-ok (például ptp.class, cdcacm.class) is lefoglalhatják. Amint bekapcsolod az USB-internetmegosztást, a telefon RNDIS módban újracsatlakozik, és az rndis.class beköti: '...' linked to usbrndis.device unit 0, MAC ....
+* @{b}A class nincs a Poseidon listájában.@{ub} Futtasd Shellben az RNDISClass CHECK parancsot. Ha azt írja, hogy a class nincs betöltve vagy nincs a beállításokban, zárd be a @{i}Beállítások > USB@{ui} ablakot, és futtasd az RNDISClass ADD parancsot.
+* @{b}Nincs IP cím.@{ub} Ellenõrizd, hogy az @{b}usbrndis.device@{ub} interfész be van-e pipálva a @{i}Beállítások > Hálózat@{ui} alatt, DHCP-re van-e állítva, és hogy a beállítás @{b}mentve@{ub} van-e.
+* @{b}Kihúztad és visszadugtad.@{ub} A kapcsolat néhány másodperc múlva magától visszajön, nincs teendõ.
+* @{b}"RNDIS handshake failed" az USB naplóban.@{ub} Kapcsold ki és be a megosztást a telefonon, vagy dugd ki és be a kábelt.
+@endnode
+
+@node eltavolitas "Eltávolítás"
+@{b}Eltávolítás@{ub}
+
+Futtasd újra a telepítõt, és válaszd az @{i}Eltávolítás@{ui} lehetõséget. Kiveszi a class-t a Poseidonból, és törli az rndis.class és az RNDISClass fájlt. Az @{b}usbrndis.device@{ub} interfészt a @{i}Beállítások > Hálózat@{ui} alatt kézzel töröld, majd indítsd újra a gépet.
+@endnode
+
+@node rndisclass "RNDISClass"
+@{b}RNDISClass@{ub}
+
+    RNDISClass ADD [NOSAVE] [QUIET] [FILE=SYS:Classes/USB/rndis.class]
+    RNDISClass REMOVE [NOSAVE] [QUIET]
+    RNDISClass CHECK [QUIET]
+
+Az ADD betölti a class-t a Poseidonba, felajánlja neki a már csatlakoztatott eszközöket, felveszi a Poseidon beállításai közé, és elmenti õket (ENVARC:Sys/poseidon.prefs és ENV:Sys/poseidon.prefs), így a class minden indításkor betöltõdik. A REMOVE kiveszi a memóriából és a beállításokból. A CHECK 0-t ad vissza, ha a class be van töltve @{i}és@{ui} a beállításokban is benne van, egyébként 5-öt (WARN).
+
+Az ADD/REMOVE elõtt zárd be a @{i}Beállítások > USB@{ui} ablakot: a nyitott ablak a class lista saját példányát tartja.
+
+Mûködése: a psdAddClass() önmagában csak betölti a class-t; a Poseidon a class listát a beállításaiban tartja (class-onként egy FORM UCLS a FORM STKC alatt), és a beállítások minden írásakor kidob minden class-t, aminek nincs ott bejegyzése. Ezért az RNDISClass felveszi a hiányzó UCLS bejegyzéseket (minden éppen betöltött class-hoz), és minden futó USB vezérlõhöz egy UHWD bejegyzést, mást nem töröl, és csak ezután ment. Az elsõ mentés elõtt a régi fájlról másolat készül: ENVARC:Sys/poseidon.prefs.rndisbak.
+@endnode
+
+@node tamogatott_eszkozok "Támogatott eszközök"
+@{b}Támogatott eszközök@{ub}
+
+Minden USB eszköz, amelynek RNDIS vezérlõ interfésze
+
+* class E0 / subclass 01 / protocol 03 (Wireless RNDIS), vagy
+* class 02 / subclass 02 / protocol FF (CDC-ACM stílusú RNDIS),
+
+és tartozik hozzá egy CDC-Data (class 0A) interfész. Ilyenek az RNDIS megosztás módban lévõ Android telefonok és a Linux g_ether/g_multi gadgetek. A CDC-NCM-et használó telefonokhoz (például Google Pixel 6 és újabbak) másik driver kell.
+@endnode
+
+@node forditas "Fordítás"
+@{b}Fordítás@{ub}
+
+MorphOS-en, telepített SDK-val:
+
+    make
+
+Keresztfordítás Linuxon (például az amigadev/crosstools:ppc-morphos Docker image-dzsel):
+
+    make CC=ppc-morphos-gcc
+
+Debug változat kprintf() kimenettel:
+
+    make DEBUG=1
+
+Kiadási könyvtár a dist/ mappában (ugyanolyan elrendezés, mint az Aminet csomag):
+
+    make package
+
+MorphOS-en a dist/ mappában csomagold be: lha -r a usb-rndis.lha usb-rndis usb-rndis.info.
+
+@{b}A tároló felépítése@{ub}
+
+* src/ - a class (library + SANA-II device + RNDIS protokoll)
+* tools/RNDISClass.c - a Poseidon regisztráló parancs
+* installer/ - Installer szkript, ikonok és az Aminet readme
+* scripts/mkinstall.py - elõállítja az installer/Install fájlt (angol + magyar)
+* scripts/mkguide.py - a readme-kbõl elõállítja az AmigaGuide fájlokat
+* readme.md, readme.hu.md, usb-rndis.guide, usb-rndis.hu.guide - dokumentáció
+
+A readme-k módosítása után futtasd: python3 scripts/mkguide.py; a telepítõ szövegeinek módosítása után: python3 scripts/mkinstall.py (az installer/Install fájlt ne kézzel szerkeszd: a magyar része ISO-8859-2).
+@endnode
+
+@node valtozasok_az_aros_driverhez_kepest "Változások az AROS driverhez képest"
+@{b}Változások az AROS driverhez képest@{ub}
+
+* MorphOS library/device belépési pontok (68k regiszteres ABI, FUNCARRAY_32BIT_NATIVE).
+* A munkataszk NewCreateTask()-kal indul, natív PowerPC kódként.
+* A SANA-II másoló callbackek a 68k emulációs interfészen keresztül hívódnak.
+* Az RNDIS vezérlõ kérések a valódi vezérlõ interfész számát használják (eddig fixen 0 volt).
+* Az RNDIS SET/QUERY üzenetek a tartalmukkal együtt mennek ki (a csomagszûrõ értéke eddig el sem jutott a telefonhoz).
+* A csomagszûrõ tartalmazza a DIRECTED bitet; a válaszok lekérdezése újrapróbálkozással; keepalive és állapotüzenetek kezelése; kérésazonosító ellenõrzése.
+* Nulla hosszú csomag helyett egybájtos kitöltés a bulk OUT csatornán.
+* Sikertelen kézfogásnál a bekötés meghiúsul, és bekerül a Poseidon naplóba.
+* A hálózati rendszer a telefon bedugása elõtt is meg tudja nyitni a unitot.
+* Újracsatlakozás-biztos: a telefon MAC címét a beérkezõ keretekbõl tanulja meg, és minden kimenõ unicast keretnél azt használja (az Android minden megosztásnál új MAC-et választ, a hálózati rendszer ARP gyorsítótárában pedig még a régi van).
+* Több apró javítás (hibakódok, egy hiányzó Permit(), megválaszolatlan sikertelen írások, ...).
+@endnode
+
+@node dokumentacio "Dokumentáció"
+@{b}Dokumentáció@{ub}
+
+* readme.md - angol leírás
+* readme.hu.md - ez a fájl (magyar)
+* usb-rndis.guide, usb-rndis.hu.guide - AmigaGuide változatok MorphOS-hez (a magyar ISO-8859-2 kódolású), a csomag fõkönyvtárában
+* installer/usb-rndis.readme - az Aminet readme
+* CHANGES.md - változások az eredeti AROS/OpenBSD kódhoz képest
+@endnode
+
+@node szerzo_es_licenc "Szerzõ és licenc"
+@{b}Szerzõ és licenc@{ub}
+
+Szerzõ: ProtMonster (Bertold Mayer). MorphOS 3.22-n, Samsung Android telefonnal tesztelve.
+
+A projekthez írt részeket bárki bármire felhasználhatja (MIT licenc). Az AROS-ból és OpenBSD-bõl átvett kód az eredeti licence alatt marad, az eredeti közleményekkel együtt:
+
+* src/dev.c, src/dev.h, src/rndis.class.c, src/rndis.class.h, src/rndis.h, src/debug.c, src/debug.h: AROS Public License 1.1 (LICENSE.APL): az AROS rndis.class-ból származik, a változások a CHANGES.md fájlban
+* src/if_urndis.c, src/if_urndisreg.h: ISC/BSD (LEGAL.BSD): az OpenBSD urndis driverbõl származik
+* src/lib.c, src/compat.h, tools/RNDISClass.c, scripts/, installer/, Makefile, dokumentáció: MIT (LICENSE)
+
+Mindez "ahogy van" alapon, mindenféle garancia nélkül.
+
+A port (MorphOS illesztés, protokolljavítások, RNDISClass, telepítõ és dokumentáció) Claude, az Anthropic MI asszisztense közremûködésével készült, valódi gépen a szerzõ tesztelte.
+@endnode

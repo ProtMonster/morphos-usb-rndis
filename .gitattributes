@@ -1,0 +1,6 @@
+# Keep MorphOS files byte-exact: no line ending or charset conversion.
+*.info              binary
+*.lha               binary
+installer/Install   -text
+*.guide             -text
+*.readme            -text

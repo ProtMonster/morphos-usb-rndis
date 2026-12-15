@@ -1,0 +1,16 @@
+# Build output
+*.o
+rndis.class
+rndis.class.db
+rndis.class.debug
+map.txt
+dist/
+RNDISClass
+RNDISClass.db
+
+# Private project logs (not part of the public repository)
+*_project.hun.md
+*_project.eng.md
+
+# Private notes / scratch
+*.rndisbak

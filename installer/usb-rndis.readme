@@ -1,0 +1,98 @@
+Short:        RNDIS USB tethering driver for MorphOS
+Author:       ProtMonster (Bertold Mayer)
+Uploader:     pmpub@protonmail.com (ProtMonster)
+Type:         driver/other
+Version:      1.1
+Architecture: ppc-morphos
+Requires:     MorphOS 3.x with Poseidon (tested on MorphOS 3.22)
+Distribution: Aminet
+
+usb-rndis - Android USB tethering for MorphOS
+=============================================
+
+rndis.class is a Poseidon USB class driver that lets MorphOS use the
+"USB tethering" (USB internet sharing) of Android phones that use the
+RNDIS protocol, for example Samsung Galaxy phones. The phone shows up to
+the network stack as the SANA-II device usbrndis.device, gets its address
+by DHCP, and the connection comes back by itself when the phone is
+unplugged and plugged in again.
+
+Tested on MorphOS 3.22 (Power Mac G5, Mac mini G4, poseidon.library 4.6)
+with a Samsung Android phone (Galaxy A56): DHCP works, about 6.8 MB/s
+download and 3.8 MB/s upload.
+
+
+Features
+--------
+
+ - Binds Android phones in RNDIS tethering mode (interface class E0/01/03)
+   and other RNDIS devices (02/02/FF), e.g. Linux g_ether gadgets.
+ - SANA-II network device: usbrndis.device, unit 0.
+ - Replug-safe: works again after unplugging, without touching the
+   network settings.
+ - Installer script (English and Hungarian) with Novice/Average/Expert
+   levels, install and uninstall.
+ - RNDISClass Shell command: registers the class with Poseidon, so it is
+   loaded at every boot (Poseidon only scans MOSSYS:Classes/USB by itself).
+ - Documentation: AmigaGuide and Markdown, English and Hungarian.
+ - Full C source included.
+
+
+Installation
+------------
+
+ 1. Close Prefs/USB if it is open.
+ 2. Double-click "Install" in the usb-rndis drawer and follow the
+    installer. It copies rndis.class to SYS:Classes/USB and RNDISClass to
+    SYS:C, and registers the class with Poseidon. Nothing is written to
+    MOSSYS:.
+ 3. Add the network interface once, by hand. usbrndis.device is a virtual
+    device: it is not in SYS:Devs/Networks and not in the device list of
+    Prefs/Network, so its name has to be typed:
+     - connect the phone with a USB cable and switch on USB tethering,
+     - Prefs/Network, page "Network Interfaces", "Add Device...",
+     - Device: usbrndis.device, Unit: 0, "Add",
+     - tick the new interface, choose "Dynamic IP Address (DHCP)",
+       untick the other Ethernet interface (only one can be ticked),
+     - "Save".
+
+Details and troubleshooting: usb-rndis.guide (usb-rndis.hu.guide in
+Hungarian).
+
+
+Not supported
+-------------
+
+Phones that use CDC-NCM for tethering instead of RNDIS (for example
+Google Pixel 6 and newer) need a different driver.
+
+
+History
+-------
+
+ 1.1 (15.12.2026)
+     - First public release.
+     - Replug fix: the phone's new MAC address is learned automatically.
+     - RNDISClass registers the class permanently in Poseidon's
+       configuration.
+     - Installer, AmigaGuide and Markdown documentation.
+
+
+Licence and credits
+-------------------
+
+Author: ProtMonster (Bertold Mayer). Tested on MorphOS 3.22 with a Samsung
+Android phone.
+
+rndis.class is a MorphOS port of the AROS rndis.class, which contains code
+from the OpenBSD urndis driver. That code stays under its original licence:
+the files derived from AROS under the AROS Public License 1.1, the files
+derived from OpenBSD under the ISC/BSD licence. The parts written for this
+port (MorphOS glue code, RNDISClass, installer, scripts, documentation) are
+under the MIT licence: anyone may use them for anything. Everything is
+provided "as is", without any warranty. The licence texts are in the
+Licences drawer, the changes to the original code in Docs/CHANGES.md, and
+the full source code in the Source drawer.
+
+This port was written with the help of Claude, an AI assistant made by
+Anthropic, and tested on real hardware by the author.
